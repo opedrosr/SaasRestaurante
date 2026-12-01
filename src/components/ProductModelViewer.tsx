@@ -3,6 +3,7 @@ import { detectAR, AR_MESSAGES } from '../lib/arSupport';
 import { calibrate, type Calibration } from '../lib/scale';
 import { isWebXRARSupported, prepareWebXRAR, startWebXRAR } from '../lib/webxrAR';
 import { openQuickLook } from '../lib/quicklook';
+import { fmtCm } from '../lib/arGuide';
 import ARGuide from './ARGuide';
 
 interface Props {
@@ -72,6 +73,11 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
         poster={posterUrl}
         alt="Modelo 3D do produto"
         camera-controls
+        disable-zoom
+        disable-pan
+        camera-orbit="0deg 75deg 105%"
+        min-camera-orbit="auto auto 105%"
+        max-camera-orbit="auto auto 105%"
         touch-action="pan-y"
         shadow-intensity="1.2"
         exposure="1.1"
@@ -84,6 +90,7 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
       >
         <button slot="ar-button" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} />
       </MV>
+      <p className="mt-2 text-center text-xs opacity-70">Tamanho real: {fmtCm(physicalCm.width)} × {fmtCm(physicalCm.depth)} × {fmtCm(physicalCm.height)} cm (largura × profundidade × altura)</p>
       {showAR && support !== 'none' && <button className="btn w-full mt-3" onClick={openGuide}>VER NA MINHA MESA</button>}
       {showAR && support === 'none' && <p>{AR_MESSAGES.none}</p>}
       {arFailed && <p role="alert" className="text-sm text-gold mt-2">Não foi possível iniciar a realidade aumentada neste aparelho. A visualização 3D continua disponível.</p>}

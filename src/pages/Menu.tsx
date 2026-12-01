@@ -7,6 +7,7 @@ import { photoOf, has3d } from '../lib/product';
 import { useCart } from '../lib/cart';
 import ProductSheet from '../components/ProductSheet';
 import CartDrawer from '../components/CartDrawer';
+import Hero from '../components/Hero';
 
 const Chevron = ({ dir }: { dir: 'l' | 'r' }) => (
   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -66,9 +67,6 @@ function Row({ items, onOpen }: { items: any[]; onOpen: (p: any) => void }) {
   );
 }
 
-/* recorte do hambúrguer real (coloque o arquivo em /public) */
-const HERO_BURGER = '/burger-cheddar.png';
-
 export default function Menu({ slug: slugProp }: { slug?: string }) {
   const params = useParams(); const slug = slugProp ?? params.slug;
   const [, setSp] = useSearchParams();
@@ -99,20 +97,21 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
   if (!data) return <div className="space-y-4 p-6">{[1, 2, 3].map(i => <div key={i} className="h-28 animate-pulse rounded-3xl bg-white/10" />)}</div>;
   const { r, cats, prods, addons } = data;
   const status = openStatus(r.opening_hours);
+  // arte da hero: a enviada em Configurações; para o Stack Burger, o arquivo da pasta /public
+  const heroArt = r.hero_url || (slug === 'stack-burger' ? '/hero-stack-burger.webp' : null);
   const primary = r.brand_colors?.primary; const brandPrimary = primary && String(primary).toLowerCase() !== '#f5821f' ? primary : undefined;
   const featured = prods.find((p: any) => p.is_featured) || prods[0];
   const term = q.trim().toLowerCase();
   const list = prods.filter((p: any) => (cat === 'all' || p.category_id === cat) && (!term || `${p.name} ${p.description || ''}`.toLowerCase().includes(term)));
   const rows: any[][] = []; for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6));
   const shown = more || term ? rows : rows.slice(0, 1);
-  const [w1, ...restWords] = String(r.name).trim().split(/\s+/); const w2 = restWords.join(' ');
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const food = featured?.product_dimensions?.find((d: any) => d.kind === 'food');
   const fWords = featured ? String(featured.name).trim().split(/\s+/) : []; const fLast = fWords.length > 1 ? fWords.pop() : '';
 
   return (
     <main className="pb-28" style={brandVars(brandPrimary)}>
-      <section className="relative overflow-hidden px-4 pb-8 pt-4">
+      <section className="relative overflow-hidden px-4 pt-4">
         <nav className="glass relative mx-auto flex max-w-5xl items-center justify-between rounded-full px-5 py-3">
           <span className="flex items-center gap-2">{r.logo_url && <img src={r.logo_url} alt="" className="h-7 w-7 rounded-full object-cover" />}<b className="tracking-tight">{r.name}</b></span>
           <div className="flex items-center gap-4 text-sm font-medium">
@@ -120,23 +119,11 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
             <button className="btn !px-4 !py-1.5 !text-sm" onClick={() => setOpen(true)}>Pedido{count > 0 ? ` (${count})` : ''}</button>
           </div>
         </nav>
-        {featured && (
-          <div className="mx-auto mt-10" style={{ ['--w' as any]: 'min(34vw, 22rem)' }}>
-            <div className="relative mx-auto" style={{ width: 'calc(var(--w) * 2.85)', maxWidth: '100%', height: 'calc(var(--w) * 0.86)' }}>
-              <button onClick={() => openProduct(featured)} aria-label={featured.name} className="absolute z-10" style={{ left: 'calc(var(--w) * .95)', top: 0, width: 'var(--w)' }}>
-                <img src={HERO_BURGER} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = photoOf(featured); }} alt={featured.name} className="block w-full drop-shadow-[0_22px_22px_rgba(0,10,70,.5)]" />
-              </button>
-              <h1 className="pointer-events-none absolute z-20 whitespace-nowrap font-display font-extrabold uppercase leading-[.8] tracking-tight text-white" style={{ left: 0, top: 'calc(var(--w) * .03)', fontSize: 'calc(var(--w) * .29)' }}>{w1}</h1>
-              {w2 && <h1 className="pointer-events-none absolute z-20 whitespace-nowrap font-display font-extrabold uppercase leading-[.8] tracking-tight text-white" style={{ left: 'calc(var(--w) * 1.54)', top: 'calc(var(--w) * .52)', fontSize: 'calc(var(--w) * .29)' }}>{w2}</h1>}
-            </div>
-            <div className="mt-6 text-center">
-              <p className="font-script text-2xl text-white">{r.tagline || 'Bem-vindo'}</p>
-              {r.description && <p className="mx-auto mt-2 max-w-md text-xs text-white/55">{r.description}</p>}
-              {status && <p className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${status.open ? 'bg-green-500/20 text-green-300' : 'bg-red-500/20 text-red-300'}`}>{status.label}</p>}
-            </div>
-          </div>
-        )}
       </section>
+
+      {featured && (
+        <Hero name={r.name} art={heroArt} image={photoOf(featured)} tagline={r.tagline || 'Bem-vindo'} description={r.description} status={status} onOpen={() => openProduct(featured)} />
+      )}
 
       <div className="checker mt-4" aria-hidden />
 
