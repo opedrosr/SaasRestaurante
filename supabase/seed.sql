@@ -1,6 +1,6 @@
 -- Dados demonstrativos. Nenhum produto vem com modelo 3D ou foto: envie pelo painel.
 insert into restaurants (slug,name,tagline,address,whatsapp,opening_hours,is_published)
-values ('stack-burger','STACK BURGER','Empilhado com intenção.','Rua Exemplo, 123 — Contagem/MG','5531900000000','{"text":"Ter a dom, 18h às 23h"}',true)
+values ('stack-burger','STACK BURGER','Camadas de sabor.','Rua Exemplo, 123 — Contagem/MG','5531900000000','{"text":"Ter a dom, 18h às 23h"}',true)
 on conflict (slug) do nothing;
 
 with r as (select id from restaurants where slug='stack-burger'),

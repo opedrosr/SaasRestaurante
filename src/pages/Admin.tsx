@@ -14,9 +14,12 @@ import { Conf } from './admin/Settings';
 const NAV: [string, string][] = [['/admin', 'Painel'], ['/admin/pedidos', 'Pedidos'], ['/admin/produtos', 'Produtos'], ['/admin/categorias', 'Categorias'],
   ['/admin/adicionais', 'Adicionais'], ['/admin/equipe', 'Equipe'], ['/admin/configuracoes', 'Configurações e QR']];
 
+// o link de recuperação de senha traz "type=recovery" na URL; guardamos isso antes de o Supabase limpá-la
+const RECOVERY_AT_LOAD = typeof location !== 'undefined' && /type=recovery/.test(location.hash);
+
 export default function Admin() {
   const [user, setUser] = useState<any>(null); const [rest, setRest] = useState<any>(null);
-  const [ready, setReady] = useState(false); const [recovery, setRecovery] = useState(false); const [msg, setMsg] = useState('');
+  const [ready, setReady] = useState(false); const [recovery, setRecovery] = useState(RECOVERY_AT_LOAD); const [msg, setMsg] = useState('');
   const say = (m: string) => { setMsg(m); if (m) window.scrollTo({ top: 0, behavior: 'smooth' }); };
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setReady(true); }).catch(() => setReady(true));
