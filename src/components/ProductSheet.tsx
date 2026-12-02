@@ -1,10 +1,12 @@
-import { useState, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { brl, pub } from '../lib/supabase';
 import { photosOf } from '../lib/product';
 const Viewer = lazy(() => import('./ProductModelViewer'));
 
 export default function ProductSheet({ p, orderUrl, onClose, track }: { p: any; orderUrl?: string | null; onClose: () => void; track: (e: string) => void }) {
-  const [show3d, setShow3d] = useState(false); const [idx, setIdx] = useState(0); const [copied, setCopied] = useState(false);
+  // link vindo do QR Code (?ar=1): já abre direto no 3D, pronto para "Ver na minha mesa"
+  const [show3d, setShow3d] = useState(() => { try { return new URLSearchParams(location.search).get('ar') === '1'; } catch { return false; } });
+  const [idx, setIdx] = useState(0); const [copied, setCopied] = useState(false);
   const model = (p.product_models || []).find((m: any) => m.is_active && m.status === 'valid' && m.glb_path);
   const food = (p.product_dimensions || []).find((d: any) => d.kind === 'food');
   const pics = photosOf(p); const img = pics[idx] || pics[0];
@@ -12,6 +14,7 @@ export default function ProductSheet({ p, orderUrl, onClose, track }: { p: any; 
   const round = 'grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/10 text-lg';
 
   const toggle3d = () => { setShow3d(s => !s); if (!show3d) track('model_view'); };
+  useEffect(() => { if (show3d && can3d) track('model_view'); }, []); // abriu pelo QR: conta como visualização do 3D
 
   const share = async () => {
     const u = new URL(location.href); u.searchParams.set('p', p.id);

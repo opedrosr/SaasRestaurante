@@ -30,7 +30,33 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
   const [arFailed, setArFailed] = useState(false);
   const support = detectAR();
 
+  // No computador a AR não existe: em vez do guia, mostramos um QR Code para abrir este mesmo produto no celular.
+  const desktop = !/Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(navigator.userAgent) && !isIOS();
+  const [qr, setQr] = useState(false); const [qrImg, setQrImg] = useState<string | null>(null);
+  const [qrErr, setQrErr] = useState(false); const [copied, setCopied] = useState(false);
+  const arLink = () => { const u = new URL(location.href); u.hash = ''; u.searchParams.set('ar', '1'); return u.toString(); };
+
   useEffect(() => { import('@google/model-viewer').then(() => setReady(true)).catch(() => setError(true)); }, []);
+
+  // gera o QR (biblioteca "qrcode", a mesma do admin) só quando o painel abre
+  useEffect(() => {
+    if (!qr) return;
+    let off = false; setQrImg(null); setQrErr(false);
+    (async () => {
+      try {
+        const mod: any = await import('qrcode');
+        const url = await (mod.default ?? mod).toDataURL(arLink(), { width: 560, margin: 1, errorCorrectionLevel: 'M', color: { dark: '#07185F', light: '#FFFFFF' } });
+        if (!off) setQrImg(url);
+      } catch { if (!off) setQrErr(true); }
+    })();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setQr(false); };
+    window.addEventListener('keydown', esc);
+    return () => { off = true; window.removeEventListener('keydown', esc); };
+  }, [qr]);
+
+  const copyLink = async () => {
+    try { await navigator.clipboard.writeText(arLink()); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* sem permissão de área de transferência */ }
+  };
 
   useEffect(() => {
     const el = ref.current; if (!el) return;
@@ -98,11 +124,29 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
         </MV>
       </div>
       <p className="mt-2 text-center text-xs opacity-70">Imagem ilustrativa</p>
-      {showAR && <button className="btn mt-3 w-full" onClick={openGuide}>VER NA MINHA MESA</button>}
+      {showAR && <button className="btn mt-3 w-full" onClick={desktop ? () => setQr(true) : openGuide}>VER NA MINHA MESA</button>}
       {onBack && <button type="button" className="mt-3 block w-full text-center text-sm text-white/80 underline underline-offset-4" onClick={onBack}>Ver foto</button>}
       {arFailed && <p role="alert" className="mt-2 text-center text-sm text-gold">Não foi possível abrir a câmera de AR neste aparelho.</p>}
       {guide && createPortal(
         <ARGuide widthCm={physicalCm.width} heightCm={physicalCm.height} onStart={startAR} onClose={() => setGuide(false)} />,
+        document.body,
+      )}
+      {qr && createPortal(
+        <div className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-black/70 p-4 text-white" onClick={() => setQr(false)} role="dialog" aria-modal="true" aria-label="Abrir no celular">
+          <div className="rise w-full max-w-sm rounded-[32px] border border-white/15 bg-navy p-6 text-center shadow-2xl" onClick={e => e.stopPropagation()}>
+            <h3 className="font-display text-3xl font-extrabold uppercase leading-none tracking-tight">Veja na sua mesa</h3>
+            <p className="mt-2 text-sm text-white/70">A realidade aumentada funciona no celular. Aponte a câmera para o QR Code e o hambúrguer abre direto em 3D.</p>
+            <div className="mx-auto mt-5 grid h-56 w-56 place-items-center rounded-3xl bg-white p-3">
+              {qrImg
+                ? <img src={qrImg} alt="QR Code para abrir este hambúrguer no celular" className="h-full w-full" />
+                : qrErr
+                  ? <p className="text-xs text-neutral-700">Não foi possível gerar o QR Code. Use “Copiar link” e abra no celular.</p>
+                  : <div className="h-full w-full animate-pulse rounded-xl bg-neutral-200" />}
+            </div>
+            <button type="button" className="btn-ghost mt-5" onClick={copyLink}>{copied ? 'Link copiado!' : 'Copiar link'}</button>
+            <button type="button" className="mt-3 block w-full text-center text-sm text-white/80 underline underline-offset-4" onClick={() => setQr(false)}>Fechar</button>
+          </div>
+        </div>,
         document.body,
       )}
     </div>

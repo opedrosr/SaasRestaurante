@@ -18,7 +18,12 @@ const NAV: [string, string][] = [['/admin', 'Painel'], ['/admin/pedidos', 'Pedid
 const RECOVERY_AT_LOAD = typeof location !== 'undefined' && /type=recovery/.test(location.hash);
 
 export default function Admin() {
-  const [user, setUser] = useState<any>(null); const [rest, setRest] = useState<any>(null);
+  const [user, setUser] = useState<any>(null);
+  // restaurantes da conta (normalmente 1). Só quem tem mais de um vê o seletor.
+  const [rests, setRests] = useState<any[]>([]); const [selId, setSelId] = useState<string | null>(null);
+  const rest = rests.find(r => r.id === selId) ?? rests[0] ?? null;
+  const setRest = (d: any) => setRests(l => l.map(x => (x.id === d.id ? d : x)));
+  const pickRest = (id: string) => { setSelId(id); setMsg(''); try { localStorage.setItem('admin_rest', id); } catch { /* sem armazenamento */ } };
   const [ready, setReady] = useState(false); const [recovery, setRecovery] = useState(RECOVERY_AT_LOAD); const [msg, setMsg] = useState('');
   const say = (m: string) => { setMsg(m); if (m) window.scrollTo({ top: 0, behavior: 'smooth' }); };
   useEffect(() => {
@@ -27,11 +32,14 @@ export default function Admin() {
     return () => s.subscription.unsubscribe();
   }, []);
   useEffect(() => {
-    if (!user) { setRest(null); return; }
+    if (!user) { setRests([]); setSelId(null); return; }
     (async () => {
       await supabase.rpc('accept_invites');
-      const { data } = await supabase.from('restaurant_members').select('restaurants(*)').eq('user_id', user.id).limit(1).maybeSingle();
-      setRest((data as any)?.restaurants ?? null);
+      // todos os restaurantes ligados a esta conta (antes pegava só o primeiro, sem ordem)
+      const { data } = await supabase.from('restaurant_members').select('restaurants(*)').eq('user_id', user.id);
+      const list = ((data as any[]) || []).map(x => x.restaurants).filter(Boolean).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+      let saved: string | null = null; try { saved = localStorage.getItem('admin_rest'); } catch { /* ignora */ }
+      setRests(list); setSelId(list.find(r => r.id === saved)?.id ?? list[0]?.id ?? null);
     })();
   }, [user]);
 
@@ -44,12 +52,19 @@ export default function Admin() {
   return (
     <div className={base + ' md:flex'}>
       <aside className="md:w-56 bg-neutral-900 text-neutral-200 p-4 md:min-h-screen flex md:block gap-2 overflow-x-auto">
-        <p className="hidden md:block font-semibold mb-6">{rest.name}</p>
+        {rests.length > 1
+          ? <select aria-label="Restaurante" className="field !w-auto min-w-[10rem] md:!w-full md:mb-3" value={rest.id} onChange={e => pickRest(e.target.value)}>
+              {rests.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          : <p className="hidden md:block font-semibold mb-3">{rest.name}</p>}
+        {/* abre o cardápio público deste restaurante em outra aba (o cardápio não tem link de volta para o admin) */}
+        <a href={rest.custom_domain ? `https://${rest.custom_domain}` : `/restaurante/${rest.slug}`} target="_blank" rel="noreferrer"
+          className="block px-3 py-2 text-sm whitespace-nowrap bg-yellow-400 text-neutral-900 font-medium md:mb-5 md:text-center">Ver restaurante ↗</a>
         {NAV.map(([to, n]) => <NavLink key={to} to={to} end={to === '/admin'} onClick={() => setMsg('')}
           className={({ isActive }) => `block w-full text-left px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-white text-neutral-900' : 'hover:bg-neutral-800'}`}>{n}</NavLink>)}
         <button className="block px-3 py-2 text-sm text-neutral-400 md:mt-8" onClick={() => supabase.auth.signOut()}>Sair</button>
       </aside>
-      <main className="flex-1 p-5 md:p-8 max-w-4xl">
+      <main key={rest.id} className="flex-1 p-5 md:p-8 max-w-4xl">
         {msg && <p className="mb-4 text-sm bg-white border px-3 py-2" role="status">{msg}</p>}
         <Routes>
           <Route index element={<Dash rest={rest} />} />
