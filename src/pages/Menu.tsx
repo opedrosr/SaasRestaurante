@@ -115,7 +115,6 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
     return `https://wa.me/${num.length <= 11 ? '55' + num : num}?text=${encodeURIComponent(text)}`;
   };
   const heroTagline = r.tagline && r.tagline.trim().toLowerCase() !== 'empilhado com intenção' ? r.tagline : 'Camadas de sabor';
-  const fWords = featured ? String(featured.name).trim().split(/\s+/) : []; const fLast = fWords.length > 1 ? fWords.pop() : '';
 
   return (
     <main className="pb-28" style={brandVars(brandPrimary)}>
@@ -155,22 +154,25 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
         {!more && !term && rows.length > 1 && <button className="btn mx-auto mt-6 flex" onClick={() => setMore(true)}>Ver mais</button>}
       </section>
 
+      {/* bloco final único: card branco de destaque + chamada para a experiência em AR */}
       {featured && (
         <section className="relative mx-auto mt-6 max-w-5xl overflow-hidden rounded-[32px] bg-paper p-6 pt-12 text-navy md:p-10 md:pt-14">
           <div className="checker absolute inset-x-0 top-0" aria-hidden />
-          <span className="inline-block rounded-full bg-cobalt/10 px-3 py-1 text-xs font-bold text-cobalt">Destaque</span>
-          <h3 className="mt-3 max-w-[62%] font-display text-5xl font-extrabold uppercase leading-[.9] tracking-tight md:text-7xl">{fWords.join(' ')} {fLast && <span className="text-cobalt">{fLast}</span>}</h3>
-          <p className="mt-2 max-w-[58%] text-sm text-navy/70">{featured.description}</p>
-          <div className="relative z-10 mt-6 flex max-w-[58%] flex-col items-start gap-3 md:max-w-none md:flex-row md:items-center md:gap-4"><b className="font-display text-4xl text-cobalt">{brl(featured.price_cents)}</b><button className="btn" onClick={() => openProduct(featured)}>Ver em tamanho real</button></div>
+          <span className="inline-block max-w-[62%] truncate rounded-full bg-cobalt/10 px-3 py-1 text-xs font-bold text-cobalt">
+            Destaque · {featured.name}
+          </span>
+          <h3 className="mt-3 max-w-[62%] font-display text-4xl font-extrabold uppercase leading-[.9] tracking-tight md:text-7xl">
+            Coloca ele <span className="text-cobalt">na mesa!</span>
+          </h3>
+          <p className="mt-3 max-w-[58%] text-sm text-navy/70 md:max-w-md">
+            Veja seu hambúrguer em tamanho real usando a câmera do celular. Explore cada detalhe antes mesmo da primeira mordida.
+          </p>
+          <div className="relative z-10 mt-6 flex max-w-[58%] flex-col items-start gap-3 md:max-w-none md:flex-row md:items-center md:gap-4">
+            <b className="font-display text-4xl text-cobalt">{brl(featured.price_cents)}</b>
+            <button className="btn" onClick={() => openProduct(featured)}>Experimentar agora</button>
+          </div>
+          <p className="relative z-10 mt-3 max-w-[58%] text-xs text-navy/60 md:max-w-none">Uma experiência com realidade aumentada</p>
           <img src={photoOf(featured)} alt="" className="pointer-events-none absolute -bottom-8 -right-10 h-52 w-52 rounded-full object-cover shadow-2xl md:h-80 md:w-80" />
-        </section>
-      )}
-
-      {orderUrl() && (
-        <section className="glass mx-auto mt-6 max-w-5xl rounded-[32px] p-6 text-center md:p-8">
-          <h3 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight">Bateu a fome?</h3>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-white/75">Depois de ver de pertinho, fica difícil resistir. Chame a gente no WhatsApp e peça o seu.</p>
-          <a className="btn mt-5" href={orderUrl()!} target="_blank" rel="noreferrer">Pedir pelo WhatsApp</a>
         </section>
       )}
 
