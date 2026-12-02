@@ -114,7 +114,9 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
     const text = name ? `Oi! Vi o ${name} em realidade aumentada e fiquei com vontade. Quero pedir!` : 'Oi! Vi os hambúrgueres em realidade aumentada e quero fazer um pedido.';
     return `https://wa.me/${num.length <= 11 ? '55' + num : num}?text=${encodeURIComponent(text)}`;
   };
-  const heroTagline = r.tagline && r.tagline.trim().toLowerCase() !== 'empilhado com intenção' ? r.tagline : 'Camadas de sabor';
+  // ignora acento, pontuação e maiúsculas ao comparar com o slogan antigo ("Empilhado com intenção.")
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/gi, '').trim().toLowerCase();
+  const heroTagline = r.tagline && norm(r.tagline) !== 'empilhado com intencao' ? r.tagline : 'Camadas de sabor';
 
   return (
     <main className="pb-28" style={brandVars(brandPrimary)}>
