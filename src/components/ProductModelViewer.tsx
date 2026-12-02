@@ -21,6 +21,25 @@ interface Props {
 
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+/** Navegador embutido de apps (Instagram, Facebook...): costuma bloquear a AR. Devolve o nome do app, ou null. */
+const inAppName = (): string | null => {
+  const ua = navigator.userAgent;
+  if (/Instagram/i.test(ua)) return 'Instagram';
+  if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)) return 'Facebook';
+  if (/Messenger/i.test(ua)) return 'Messenger';
+  if (/TikTok|musical_ly|BytedanceWebview/i.test(ua)) return 'TikTok';
+  if (/Snapchat/i.test(ua)) return 'Snapchat';
+  if (/LinkedInApp/i.test(ua)) return 'LinkedIn';
+  if (/WhatsApp/i.test(ua)) return 'WhatsApp';
+  return null;
+};
+
+/** Aparelhos muito antigos não têm WebGL e não conseguem abrir o 3D. */
+const hasWebGL = (): boolean => {
+  try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')); }
+  catch { return false; }
+};
+
 /** O web component só é importado quando o visualizador é montado (lazy). */
 export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physicalCm, showAR = true, onARClick, onCalibrated, onError, onBack }: Props) {
   const ref = useRef<any>(null);
@@ -36,7 +55,16 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
   const [qrErr, setQrErr] = useState(false); const [copied, setCopied] = useState(false);
   const arLink = () => { const u = new URL(location.href); u.hash = ''; u.searchParams.set('ar', '1'); return u.toString(); };
 
-  useEffect(() => { import('@google/model-viewer').then(() => setReady(true)).catch(() => setError(true)); }, []);
+  // dentro do Instagram/Facebook etc. a AR é bloqueada: avisamos e ensinamos a abrir no navegador
+  const [app] = useState<string | null>(inAppName); const [hideNotice, setHideNotice] = useState(false);
+  const [noGL] = useState(() => !hasWebGL());
+  const android = /Android/i.test(navigator.userAgent);
+  const openInChrome = () => {
+    const u = new URL(arLink());
+    location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=${u.protocol.replace(':', '')};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.toString())};end`;
+  };
+
+  useEffect(() => { if (noGL) return; import('@google/model-viewer').then(() => setReady(true)).catch(() => setError(true)); }, []);
 
   // gera o QR (biblioteca "qrcode", a mesma do admin) só quando o painel abre
   useEffect(() => {
@@ -91,12 +119,42 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
     } catch { setArFailed(true); }
   };
 
-  if (error) return <p role="alert">Não foi possível carregar o modelo 3D deste produto.</p>;
+  const ios = isIOS();
+  const notice = app && !hideNotice ? (
+    <div className="mb-3 rounded-[26px] border border-white/15 bg-white/10 p-4 text-left" role="status">
+      <p className="font-display text-2xl font-extrabold uppercase leading-none tracking-tight">Abra no navegador</p>
+      <p className="mt-2 text-sm text-white/75">O {app} bloqueia a realidade aumentada. Para ver o hambúrguer na sua mesa, abra este link no {ios ? 'Safari' : 'Chrome'}:</p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-white/75">
+        <li>Toque nos três pontinhos <b>⋯</b> no canto da tela.</li>
+        <li>Escolha <b>“Abrir no navegador”</b>{ios ? ' (ou “Abrir no Safari”)' : ' (ou “Abrir no Chrome”)'}.</li>
+      </ol>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {android && <button type="button" className="btn !px-4 !py-2 !text-base" onClick={openInChrome}>Abrir no Chrome</button>}
+        <button type="button" className="btn-ghost" onClick={copyLink}>{copied ? 'Link copiado!' : 'Copiar link'}</button>
+      </div>
+      <button type="button" className="mt-3 block text-xs text-white/60 underline underline-offset-4" onClick={() => setHideNotice(true)}>Continuar aqui mesmo</button>
+    </div>
+  ) : null;
+
+  // aparelho sem WebGL ou modelo que não carregou: mostra a foto e uma mensagem clara, em vez de uma tela quebrada
+  if (noGL || error) return (
+    <div role="alert" className="text-center">
+      {notice}
+      {posterUrl && <img src={posterUrl} alt="" className="mx-auto aspect-square max-h-[50svh] w-full rounded-3xl object-contain" />}
+      <p className="mt-3 text-sm text-white/80">
+        {noGL
+          ? 'Este aparelho não consegue abrir o 3D. Abra o cardápio em um celular mais novo para ver o hambúrguer girando e na sua mesa.'
+          : 'Não foi possível carregar o modelo 3D agora. Tente de novo em instantes.'}
+      </p>
+      {onBack && <button type="button" className="mt-3 block w-full text-center text-sm text-white/80 underline underline-offset-4" onClick={onBack}>Ver foto</button>}
+    </div>
+  );
   if (!ready) return <div aria-busy="true" className="animate-pulse aspect-square bg-neutral-800" />;
 
   const MV = 'model-viewer' as any;
   return (
     <div>
+      {notice}
       {/* translateZ(0) só em volta do 3D (evita o canvas sumir no Safari do iPhone); o guia fica fora para cobrir a tela toda */}
       <div style={{ transform: 'translateZ(0)' }}>
         <MV
@@ -124,7 +182,7 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
         </MV>
       </div>
       <p className="mt-2 text-center text-xs opacity-70">Imagem ilustrativa</p>
-      {showAR && <button className="btn mt-3 w-full" onClick={desktop ? () => setQr(true) : openGuide}>VER NA MINHA MESA</button>}
+      {showAR && !notice && <button className="btn mt-3 w-full" onClick={desktop ? () => setQr(true) : openGuide}>VER NA MINHA MESA</button>}
       {onBack && <button type="button" className="mt-3 block w-full text-center text-sm text-white/80 underline underline-offset-4" onClick={onBack}>Ver foto</button>}
       {arFailed && <p role="alert" className="mt-2 text-center text-sm text-gold">Não foi possível abrir a câmera de AR neste aparelho.</p>}
       {guide && createPortal(
