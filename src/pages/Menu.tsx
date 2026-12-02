@@ -18,15 +18,15 @@ const NOISE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 
 function Card({ p, art, onOpen, onPrev, onNext }: { p: any; art?: string | null; onOpen: (p: any) => void; onPrev: () => void; onNext: () => void }) {
   const stop = (fn: () => void) => (e: React.SyntheticEvent) => { e.stopPropagation(); fn(); };
-  const nav = 'grid h-8 w-8 shrink-0 place-items-center rounded-full transition active:scale-90 hover:bg-white/15';
+  const nav = 'grid h-7 w-7 shrink-0 place-items-center rounded-full transition active:scale-90 hover:bg-white/15';
   const ar = has3d(p);
   return (
     <div role="button" tabIndex={0} onClick={() => onOpen(p)} onKeyDown={e => { if (e.key === 'Enter') onOpen(p); }}
-      className="glass relative flex aspect-[3/4.6] w-[70%] shrink-0 cursor-pointer snap-center flex-col rounded-[36px] p-4 text-left transition active:scale-[.985] sm:w-[46%] md:w-[31%]">
+      className="glass relative flex aspect-[3/4.6] w-[74%] shrink-0 cursor-pointer snap-center flex-col rounded-[36px] p-4 text-left transition active:scale-[.985] sm:w-[46%] md:w-[31%]">
       {/* topo: seta, botão central, seta (ocupa a própria linha, nunca sobrepõe a foto) */}
-      <div className="flex shrink-0 items-center justify-between gap-1.5">
+      <div className="flex shrink-0 items-center justify-between gap-1">
         <button type="button" aria-label="Anterior" className={nav} onClick={stop(onPrev)}><Chevron dir="l" /></button>
-        <span className="glass-chip flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 py-2 text-center font-display text-[clamp(11px,3.3vw,15px)] font-bold uppercase leading-none tracking-wide">
+        <span className="glass-chip flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-3.5 py-3 text-center font-display text-[clamp(10px,3vw,14px)] font-bold uppercase leading-none tracking-normal">
           {ar ? 'Ver em tamanho real' : 'Em breve'}
         </span>
         <button type="button" aria-label="Próximo" className={nav} onClick={stop(onNext)}><Chevron dir="r" /></button>
@@ -146,7 +146,8 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
           <p className="font-script text-xl text-brand">veja em tamanho real</p>
         </div>
         <input className="field-glass mt-5" placeholder="Buscar hambúrguer" value={q} onChange={e => { setQ(e.target.value); setMore(false); }} />
-        <div className="mt-4 flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {/* vai até a borda do card (-mx) e volta com o mesmo respiro (px): o último botão aparece cortado pela borda e dá a ideia de que tem mais */}
+        <div className="-mx-5 mt-4 flex gap-2.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:-mx-8 md:px-8">
           {[{ id: 'all', name: 'Todos' }, ...cats].map((c: any) => (
             <button key={c.id} onClick={() => { setCat(c.id); setMore(false); }}
               className={`shrink-0 whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-semibold transition active:scale-95 ${cat === c.id ? 'glass-chip-on' : 'glass-chip'}`}>
