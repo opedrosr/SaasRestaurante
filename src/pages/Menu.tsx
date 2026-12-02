@@ -30,8 +30,8 @@ function Card({ p, onOpen, onPrev, onNext }: { p: any; onOpen: (p: any) => void;
       </div>
 
       {/* foto: ocupa o espaço do meio e vaza só para os lados */}
-      <div className="pointer-events-none relative my-3 min-h-0 flex-1 px-1">
-        <img loading="lazy" src={photoOf(p)} alt={p.name} className="absolute inset-y-0 left-1 right-1 h-full w-[calc(100%-0.5rem)] rounded-2xl object-contain drop-shadow-[0_22px_22px_rgba(0,10,70,.45)]" />
+      <div className="pointer-events-none relative -mx-2.5 my-3 min-h-0 flex-1">
+        <img loading="lazy" src={photoOf(p)} alt={p.name} className="absolute inset-0 h-full w-full rounded-2xl object-contain drop-shadow-[0_22px_22px_rgba(0,10,70,.45)]" />
       </div>
 
       {/* base: nome, descrição, preço e ícone AR */}
@@ -104,6 +104,8 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
   };
   // ignora acento, pontuação e maiúsculas ao comparar com o slogan antigo ("Empilhado com intenção.")
   const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/gi, '').trim().toLowerCase();
+  // hambúrguer recortado (sem fundo) do bloco final: arquivo da pasta /public, só para o Stack Burger
+  const sideArt = r.slug === 'stack-burger' ? '/burger-cheddar.webp' : null;
   const heroTagline = r.tagline && norm(r.tagline) !== 'empilhado com intencao' ? r.tagline : 'Camadas de sabor';
 
   return (
@@ -149,7 +151,7 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
         <section className="relative mx-auto mt-6 max-w-5xl overflow-hidden rounded-[32px] bg-paper text-navy">
           <div className="checker absolute inset-x-0 top-0" aria-hidden />
           {/* celular: texto à esquerda e foto na coluna da direita (cada um no seu espaço, sem sobrepor). desktop: foto solta à direita */}
-          <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-3 pb-6 pl-6 pt-12 md:block md:p-10 md:pt-14">
+          <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] items-stretch gap-3 pb-6 pl-6 pt-12 md:block md:p-10 md:pt-14">
             <div className="min-w-0">
               <span className="inline-block max-w-full truncate rounded-full bg-cobalt/10 px-3 py-1 text-xs font-bold text-cobalt">
                 Destaque · {featured.name}
@@ -166,8 +168,14 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
               </div>
               <p className="mt-3 text-xs text-navy/60">Uma experiência com realidade aumentada</p>
             </div>
-            <div className="relative h-44 md:static md:h-auto">
-              <img src={photoOf(featured)} alt="" className="pointer-events-none absolute -bottom-12 left-0 h-44 w-44 max-w-none rounded-full object-cover shadow-2xl md:-bottom-8 md:-right-10 md:left-auto md:h-80 md:w-80" />
+            <div className="relative md:static" aria-hidden>
+              {sideArt ? (
+                /* só a lateral esquerda do hambúrguer aparece, colada na borda direita do card (o resto fica cortado pela borda) */
+                <img src={sideArt} alt="" style={{ filter: 'drop-shadow(-2px 3px 3px rgba(7,24,95,.20)) drop-shadow(-9px 14px 14px rgba(7,24,95,.20))' }}
+                  className="pointer-events-none absolute left-0 top-1/2 w-[21rem] max-w-none -translate-y-1/2 -rotate-[4deg] select-none md:left-auto md:-right-[16rem] md:w-[28rem] lg:-right-[22rem] lg:w-[38rem]" />
+              ) : (
+                <img src={photoOf(featured)} alt="" className="pointer-events-none absolute -bottom-12 left-0 h-44 w-44 max-w-none rounded-full object-cover shadow-2xl md:-bottom-8 md:-right-10 md:left-auto md:h-80 md:w-80" />
+              )}
             </div>
           </div>
         </section>
