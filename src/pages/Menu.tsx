@@ -13,7 +13,10 @@ const Chevron = ({ dir }: { dir: 'l' | 'r' }) => (
   </svg>
 );
 
-function Card({ p, onOpen, onPrev, onNext }: { p: any; onOpen: (p: any) => void; onPrev: () => void; onNext: () => void }) {
+// grão fino (ruído) para dar textura ao fundo preto da foto
+const NOISE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+
+function Card({ p, art, onOpen, onPrev, onNext }: { p: any; art?: string | null; onOpen: (p: any) => void; onPrev: () => void; onNext: () => void }) {
   const stop = (fn: () => void) => (e: React.SyntheticEvent) => { e.stopPropagation(); fn(); };
   const nav = 'grid h-8 w-8 shrink-0 place-items-center rounded-full transition active:scale-90 hover:bg-white/15';
   const ar = has3d(p);
@@ -31,7 +34,25 @@ function Card({ p, onOpen, onPrev, onNext }: { p: any; onOpen: (p: any) => void;
 
       {/* foto: ocupa o espaço do meio e vaza só para os lados */}
       <div className="pointer-events-none relative -mx-2.5 my-3 min-h-0 flex-1">
-        <img loading="lazy" src={photoOf(p)} alt={p.name} className="absolute inset-0 h-full w-full rounded-2xl object-contain drop-shadow-[0_22px_22px_rgba(0,10,70,.45)]" />
+        {art ? (
+          <div className="absolute inset-0 overflow-hidden rounded-2xl" style={{ background: 'linear-gradient(180deg,#0d0d11,#020203)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.08), inset 0 -34px 40px -24px rgba(0,0,0,.85)' }}>
+            {/* luz quente atrás do hambúrguer */}
+            <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 72% 56% at 50% 46%, rgba(255,140,30,.36), rgba(255,100,10,.10) 46%, transparent 74%)' }} />
+            {/* luz suave vinda de cima */}
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,.09), transparent 38%)' }} />
+            {/* vinheta nos cantos */}
+            <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,0,0,.72) 100%)' }} />
+            {/* chão: sombra de contato + fio de luz */}
+            <div className="absolute bottom-[14%] left-1/2 h-5 w-[62%] -translate-x-1/2 rounded-[50%] bg-black blur-md" />
+            <div className="absolute bottom-[12%] left-1/2 h-px w-[72%] -translate-x-1/2 bg-gradient-to-r from-transparent via-orange-400/40 to-transparent" />
+            {/* grão */}
+            <div className="absolute inset-0 opacity-[.09] mix-blend-overlay" style={{ backgroundImage: NOISE }} />
+            <img loading="lazy" src={art} alt={p.name} className="absolute left-1/2 top-[46%] w-[94%] max-w-none -translate-x-1/2 -translate-y-1/2"
+              style={{ filter: 'drop-shadow(0 18px 14px rgba(0,0,0,.75)) drop-shadow(0 0 24px rgba(255,140,30,.18))' }} />
+          </div>
+        ) : (
+          <img loading="lazy" src={photoOf(p)} alt={p.name} className="absolute inset-0 h-full w-full rounded-2xl object-contain drop-shadow-[0_22px_22px_rgba(0,10,70,.45)]" />
+        )}
       </div>
 
       {/* base: nome, descrição, preço e ícone AR */}
@@ -44,12 +65,12 @@ function Card({ p, onOpen, onPrev, onNext }: { p: any; onOpen: (p: any) => void;
   );
 }
 
-function Row({ items, onOpen }: { items: any[]; onOpen: (p: any) => void }) {
+function Row({ items, art, onOpen }: { items: any[]; art?: string | null; onOpen: (p: any) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const go = (d: number) => ref.current?.scrollBy({ left: d * ref.current.clientWidth * 0.7, behavior: 'smooth' });
   return (
     <div ref={ref} className="-mx-5 flex snap-x snap-mandatory gap-8 overflow-x-auto scroll-smooth px-8 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:-mx-8">
-      {items.map(p => <Card key={p.id} p={p} onOpen={onOpen} onPrev={() => go(-1)} onNext={() => go(1)} />)}
+      {items.map(p => <Card key={p.id} p={p} art={art} onOpen={onOpen} onPrev={() => go(-1)} onNext={() => go(1)} />)}
     </div>
   );
 }
@@ -140,7 +161,7 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
           ))}
         </div>
         <div className="mt-5 space-y-4">
-          {shown.map((row, i) => <Row key={i} items={row} onOpen={openProduct} />)}
+          {shown.map((row, i) => <Row key={i} items={row} art={sideArt} onOpen={openProduct} />)}
           {list.length === 0 && <p className="py-8 text-white/60">Nenhum hambúrguer encontrado.</p>}
         </div>
         {!more && !term && rows.length > 1 && <button className="btn mx-auto mt-6 flex" onClick={() => setMore(true)}>Ver mais</button>}
