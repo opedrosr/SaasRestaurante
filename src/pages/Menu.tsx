@@ -13,44 +13,32 @@ const Chevron = ({ dir }: { dir: 'l' | 'r' }) => (
   </svg>
 );
 
-const CubeAr = () => (
-  <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" /><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9" />
-  </svg>
-);
-
 function Card({ p, onOpen, onPrev, onNext }: { p: any; onOpen: (p: any) => void; onPrev: () => void; onNext: () => void }) {
   const stop = (fn: () => void) => (e: React.SyntheticEvent) => { e.stopPropagation(); fn(); };
-  const nav = 'grid h-9 w-9 shrink-0 place-items-center rounded-full transition active:scale-90 hover:bg-white/15';
+  const nav = 'grid h-8 w-8 shrink-0 place-items-center rounded-full transition active:scale-90 hover:bg-white/15';
   const ar = has3d(p);
   return (
     <div role="button" tabIndex={0} onClick={() => onOpen(p)} onKeyDown={e => { if (e.key === 'Enter') onOpen(p); }}
       className="glass relative flex aspect-[3/4.6] w-[70%] shrink-0 cursor-pointer snap-center flex-col rounded-[36px] p-4 text-left transition active:scale-[.985] sm:w-[46%] md:w-[31%]">
       {/* topo: seta, botão central, seta (ocupa a própria linha, nunca sobrepõe a foto) */}
-      <div className="flex shrink-0 items-center justify-between gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-1.5">
         <button type="button" aria-label="Anterior" className={nav} onClick={stop(onPrev)}><Chevron dir="l" /></button>
-        <span className="whitespace-nowrap rounded-full border-2 border-white px-4 py-1 font-display text-sm font-bold uppercase tracking-wider sm:px-5 sm:text-base">
+        <span className="glass-chip flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2 py-2 text-center font-display text-[clamp(11px,3.3vw,15px)] font-bold uppercase leading-none tracking-wide">
           {ar ? 'Ver em tamanho real' : 'Em breve'}
         </span>
         <button type="button" aria-label="Próximo" className={nav} onClick={stop(onNext)}><Chevron dir="r" /></button>
       </div>
 
       {/* foto: ocupa o espaço do meio e vaza só para os lados */}
-      <div className="pointer-events-none relative -mx-[8%] my-3 min-h-0 flex-1">
-        <img loading="lazy" src={photoOf(p)} alt={p.name} className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_22px_22px_rgba(0,10,70,.45)]" />
+      <div className="pointer-events-none relative my-3 min-h-0 flex-1 px-1">
+        <img loading="lazy" src={photoOf(p)} alt={p.name} className="absolute inset-y-0 left-1 right-1 h-full w-[calc(100%-0.5rem)] rounded-2xl object-contain drop-shadow-[0_22px_22px_rgba(0,10,70,.45)]" />
       </div>
 
       {/* base: nome, descrição, preço e ícone AR */}
-      <div className="flex shrink-0 items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="truncate font-display text-2xl font-extrabold uppercase leading-none tracking-tight sm:text-3xl">{p.name}</h3>
-          {p.description && <p className="mt-1 truncate text-sm text-white/75">{p.description}</p>}
-          <div className="mt-2 flex items-center gap-2">
-            <b className="text-lg sm:text-xl">{brl(p.price_cents)}</b>
-            {ar && <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-cobalt">3D · AR</span>}
-          </div>
-        </div>
-        <span className={`shrink-0 pb-0.5 ${ar ? 'text-white' : 'text-white/40'}`}><CubeAr /></span>
+      <div className="shrink-0">
+        <h3 className="truncate font-display text-2xl font-extrabold uppercase leading-none tracking-tight sm:text-3xl">{p.name}</h3>
+        {p.description && <p className="mt-1 truncate text-sm text-white/75">{p.description}</p>}
+        <b className="mt-2 block text-lg sm:text-xl">{brl(p.price_cents)}</b>
       </div>
     </div>
   );
@@ -158,23 +146,30 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
 
       {/* bloco final único: card branco de destaque + chamada para a experiência em AR */}
       {featured && (
-        <section className="relative mx-auto mt-6 max-w-5xl overflow-hidden rounded-[32px] bg-paper p-6 pt-12 text-navy md:p-10 md:pt-14">
+        <section className="relative mx-auto mt-6 max-w-5xl overflow-hidden rounded-[32px] bg-paper text-navy">
           <div className="checker absolute inset-x-0 top-0" aria-hidden />
-          <span className="inline-block max-w-[62%] truncate rounded-full bg-cobalt/10 px-3 py-1 text-xs font-bold text-cobalt">
-            Destaque · {featured.name}
-          </span>
-          <h3 className="mt-3 max-w-[62%] font-display text-4xl font-extrabold uppercase leading-[.9] tracking-tight md:text-7xl">
-            Coloca ele <span className="text-cobalt">na mesa!</span>
-          </h3>
-          <p className="mt-3 max-w-[58%] text-sm text-navy/70 md:max-w-md">
-            Veja seu hambúrguer em tamanho real usando a câmera do celular. Explore cada detalhe antes mesmo da primeira mordida.
-          </p>
-          <div className="relative z-10 mt-6 flex max-w-[58%] flex-col items-start gap-3 md:max-w-none md:flex-row md:items-center md:gap-4">
-            <b className="font-display text-4xl text-cobalt">{brl(featured.price_cents)}</b>
-            <button className="btn" onClick={() => openProduct(featured)}>Experimentar agora</button>
+          {/* celular: texto à esquerda e foto na coluna da direita (cada um no seu espaço, sem sobrepor). desktop: foto solta à direita */}
+          <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-end gap-3 pb-6 pl-6 pt-12 md:block md:p-10 md:pt-14">
+            <div className="min-w-0">
+              <span className="inline-block max-w-full truncate rounded-full bg-cobalt/10 px-3 py-1 text-xs font-bold text-cobalt">
+                Destaque · {featured.name}
+              </span>
+              <h3 className="mt-3 font-display text-4xl font-extrabold uppercase leading-[.9] tracking-tight md:max-w-[62%] md:text-7xl">
+                Coloca ele <span className="text-cobalt">na mesa!</span>
+              </h3>
+              <p className="mt-3 text-sm text-navy/70 md:max-w-md">
+                Veja seu hambúrguer em tamanho real usando a câmera do celular. Explore cada detalhe antes mesmo da primeira mordida.
+              </p>
+              <div className="relative z-10 mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 md:mt-6">
+                <b className="font-display text-4xl text-cobalt">{brl(featured.price_cents)}</b>
+                <button className="btn" onClick={() => openProduct(featured)}>Experimentar agora</button>
+              </div>
+              <p className="mt-3 text-xs text-navy/60">Uma experiência com realidade aumentada</p>
+            </div>
+            <div className="relative h-44 md:static md:h-auto">
+              <img src={photoOf(featured)} alt="" className="pointer-events-none absolute -bottom-12 left-0 h-44 w-44 max-w-none rounded-full object-cover shadow-2xl md:-bottom-8 md:-right-10 md:left-auto md:h-80 md:w-80" />
+            </div>
           </div>
-          <p className="relative z-10 mt-3 max-w-[58%] text-xs text-navy/60 md:max-w-none">Uma experiência com realidade aumentada</p>
-          <img src={photoOf(featured)} alt="" className="pointer-events-none absolute -bottom-8 -right-10 h-52 w-52 rounded-full object-cover shadow-2xl md:h-80 md:w-80" />
         </section>
       )}
 
