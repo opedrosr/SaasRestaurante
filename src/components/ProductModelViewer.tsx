@@ -34,6 +34,18 @@ const inAppName = (): string | null => {
   return null;
 };
 
+/** Resolve true se a página foi para segundo plano (a AR abriu) dentro de `ms`; false se nada aconteceu. */
+const watchLeave = (ms = 3000) => new Promise<boolean>(resolve => {
+  let left = false;
+  const mark = () => { left = true; };
+  const onVis = () => { if (document.visibilityState === 'hidden') mark(); };
+  document.addEventListener('visibilitychange', onVis); window.addEventListener('blur', mark); window.addEventListener('pagehide', mark);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', onVis); window.removeEventListener('blur', mark); window.removeEventListener('pagehide', mark);
+    resolve(left);
+  }, ms);
+});
+
 /** Aparelhos muito antigos não têm WebGL e não conseguem abrir o 3D. */
 const hasWebGL = (): boolean => {
   try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')); }
@@ -47,6 +59,7 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
   const [error, setError] = useState(false);
   const [guide, setGuide] = useState(false);
   const [arFailed, setArFailed] = useState(false);
+  const [noARHere, setNoARHere] = useState(false); // aparelho sem ARCore: o Android não avisa, então detectamos pela falta de reação
   const support = detectAR();
 
   // No computador a AR não existe: em vez do guia, mostramos um QR Code para abrir este mesmo produto no celular.
@@ -115,7 +128,10 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
       if (await isWebXRARSupported()) {
         try { await startWebXRAR({ glbUrl, physicalCm }); return; } catch { /* cai para a AR nativa */ }
       }
+      // Sem ARCore o Android não abre nada e não dá erro. Se a página não "sair" em ~3 s, o aparelho não tem AR.
+      const left = watchLeave();
       await ref.current?.activateAR();
+      if (!(await left)) setNoARHere(true);
     } catch { setArFailed(true); }
   };
 
@@ -182,7 +198,13 @@ export default function ProductModelViewer({ glbUrl, usdzUrl, posterUrl, physica
         </MV>
       </div>
       <p className="mt-2 text-center text-xs opacity-70">Imagem ilustrativa</p>
-      {showAR && !notice && <button className="btn mt-3 w-full" onClick={desktop ? () => setQr(true) : openGuide}>VER NA MINHA MESA</button>}
+      {showAR && !notice && !noARHere && <button className="btn mt-3 w-full" onClick={desktop ? () => setQr(true) : openGuide}>VER NA MINHA MESA</button>}
+      {noARHere && (
+        <div role="status" className="mt-3 rounded-[26px] border border-white/15 bg-white/10 p-4 text-center">
+          <p className="font-display text-xl font-extrabold uppercase leading-none tracking-tight">AR indisponível neste aparelho</p>
+          <p className="mt-2 text-sm text-white/75">Este celular não é compatível com realidade aumentada (precisa do ARCore, do Google). Você continua podendo girar o hambúrguer em 3D aqui, e em um celular compatível ele aparece na sua mesa.</p>
+        </div>
+      )}
       {onBack && <button type="button" className="mt-3 block w-full text-center text-sm text-white/80 underline underline-offset-4" onClick={onBack}>Ver foto</button>}
       {arFailed && <p role="alert" className="mt-2 text-center text-sm text-gold">Não foi possível abrir a câmera de AR neste aparelho.</p>}
       {guide && createPortal(

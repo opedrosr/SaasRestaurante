@@ -3,7 +3,10 @@ import { brl, pub } from '../lib/supabase';
 import { photosOf } from '../lib/product';
 const Viewer = lazy(() => import('./ProductModelViewer'));
 
-export default function ProductSheet({ p, orderUrl, onClose, track }: { p: any; orderUrl?: string | null; onClose: () => void; track: (e: string) => void }) {
+// grão fino (ruído) para dar textura ao fundo preto da foto
+const NOISE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`;
+
+export default function ProductSheet({ p, art, onClose, track }: { p: any; art?: string | null; orderUrl?: string | null; onClose: () => void; track: (e: string) => void }) {
   // link vindo do QR Code (?ar=1): já abre direto no 3D, pronto para "Ver na minha mesa"
   const [show3d, setShow3d] = useState(() => { try { return new URLSearchParams(location.search).get('ar') === '1'; } catch { return false; } });
   const [idx, setIdx] = useState(0); const [copied, setCopied] = useState(false);
@@ -38,7 +41,19 @@ export default function ProductSheet({ p, orderUrl, onClose, track }: { p: any; 
               </div>
             ) : (
               <div className="relative aspect-[4/3] w-full">
-                <img src={img} alt={p.name} className="h-full w-full object-cover" />
+                {art ? (
+                  /* mesmo quadro preto e mesma imagem dos cards */
+                  <div className="absolute inset-0 overflow-hidden" style={{ background: 'linear-gradient(180deg,#0d0d11,#020203)' }}>
+                    <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 72% 56% at 50% 40%, rgba(255,140,30,.36), rgba(255,100,10,.10) 46%, transparent 74%)' }} />
+                    <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, rgba(255,255,255,.09), transparent 38%)' }} />
+                    <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,0,0,.72) 100%)' }} />
+                    <div className="absolute left-1/2 h-5 w-[62%] -translate-x-1/2 rounded-[50%] bg-black blur-md" style={{ bottom: '26%' }} />
+                    <div className="absolute left-1/2 h-px w-[72%] -translate-x-1/2 bg-gradient-to-r from-transparent via-orange-400/40 to-transparent" style={{ bottom: '24%' }} />
+                    <div className="absolute inset-0 opacity-[.09] mix-blend-overlay" style={{ backgroundImage: NOISE }} />
+                    <img src={art} alt={p.name} className="absolute left-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 select-none"
+                      style={{ top: '40%', width: '74%', filter: 'drop-shadow(0 18px 14px rgba(0,0,0,.75)) drop-shadow(0 0 24px rgba(255,140,30,.18))' }} />
+                  </div>
+                ) : <img src={img} alt={p.name} className="h-full w-full object-cover" />}
                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-navy to-transparent" />
                 {pics.length > 1 && <>
                   <button aria-label="Foto anterior" onClick={() => setIdx((idx - 1 + pics.length) % pics.length)} className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-xl">‹</button>
@@ -51,8 +66,7 @@ export default function ProductSheet({ p, orderUrl, onClose, track }: { p: any; 
 
           <div className={`relative px-4 pb-4 ${show3d && can3d ? 'mt-4' : '-mt-8'}`}>
             <div className="rounded-[26px] border border-white/10 bg-white/[.07] p-4">
-              <span className="inline-block rounded-full bg-brand px-2.5 py-0.5 text-[11px] font-bold text-navy">{can3d ? '3D · AR' : 'Em breve em AR'}</span>
-              <div className="mt-2 flex items-start justify-between gap-3">
+              <div className="flex items-start justify-between gap-3">
                 <h2 className="font-display text-4xl font-extrabold uppercase leading-[.9] tracking-tight">{p.name}</h2>
                 <b className="shrink-0 font-display text-3xl text-brand">{brl(p.price_cents)}</b>
               </div>
@@ -64,12 +78,8 @@ export default function ProductSheet({ p, orderUrl, onClose, track }: { p: any; 
             <div className="mt-3">
               {can3d && !show3d && <button className="btn w-full !py-4" onClick={toggle3d}>Ver em 3D · AR</button>}
               {!can3d && <button className="btn w-full !py-4" disabled>Modelo 3D em breve</button>}
-              {orderUrl && (
-                <a href={orderUrl} target="_blank" rel="noreferrer" onClick={() => track('order_click')}
-                  className="mt-3 block text-center text-sm text-white/80 underline underline-offset-4">
-                  Deu vontade? Peça pelo WhatsApp
-                </a>
-              )}
+              {/* só informação: não é botão nem link */}
+              <p className="mt-3 text-center text-sm text-white/70">Deu vontade? Faça seu pedido.</p>
             </div>
           </div>
         </div>

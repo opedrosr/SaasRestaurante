@@ -43,12 +43,12 @@ function Card({ p, art, onOpen, onPrev, onNext }: { p: any; art?: string | null;
             {/* vinheta nos cantos */}
             <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 50%, transparent 50%, rgba(0,0,0,.72) 100%)' }} />
             {/* chão: sombra de contato + fio de luz */}
-            <div className="absolute bottom-[14%] left-1/2 h-5 w-[62%] -translate-x-1/2 rounded-[50%] bg-black blur-md" />
-            <div className="absolute bottom-[12%] left-1/2 h-px w-[72%] -translate-x-1/2 bg-gradient-to-r from-transparent via-orange-400/40 to-transparent" />
+            <div className="absolute left-1/2 h-5 w-[62%] -translate-x-1/2 rounded-[50%] bg-black blur-md" style={{ bottom: '14%' }} />
+            <div className="absolute left-1/2 h-px w-[72%] -translate-x-1/2 bg-gradient-to-r from-transparent via-orange-400/40 to-transparent" style={{ bottom: '12%' }} />
             {/* grão */}
             <div className="absolute inset-0 opacity-[.09] mix-blend-overlay" style={{ backgroundImage: NOISE }} />
-            <img loading="lazy" src={art} alt={p.name} className="absolute left-1/2 top-[46%] w-[94%] max-w-none -translate-x-1/2 -translate-y-1/2"
-              style={{ filter: 'drop-shadow(0 18px 14px rgba(0,0,0,.75)) drop-shadow(0 0 24px rgba(255,140,30,.18))' }} />
+            <img loading="lazy" src={art} alt={p.name} className="absolute left-1/2 max-w-none -translate-x-1/2 -translate-y-1/2 select-none"
+              style={{ top: '46%', width: '94%', filter: 'drop-shadow(0 18px 14px rgba(0,0,0,.75)) drop-shadow(0 0 24px rgba(255,140,30,.18))' }} />
           </div>
         ) : (
           <img loading="lazy" src={photoOf(p)} alt={p.name} className="absolute inset-0 h-full w-full rounded-2xl object-contain drop-shadow-[0_22px_22px_rgba(0,10,70,.45)]" />
@@ -116,16 +116,10 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
   const list = prods.filter((p: any) => (cat === 'all' || p.category_id === cat) && (!term || `${p.name} ${p.description || ''}`.toLowerCase().includes(term)));
   const rows: any[][] = []; for (let i = 0; i < list.length; i += 6) rows.push(list.slice(i, i + 6));
   const shown = more || term ? rows : rows.slice(0, 1);
-  // CTA suave: abre o WhatsApp da hamburgueria com uma mensagem pronta (sem carrinho)
-  const orderUrl = (name?: string): string | null => {
-    const num = String(r.whatsapp || '').replace(/\D/g, '');
-    if (!num) return null;
-    const text = name ? `Oi! Vi o ${name} em realidade aumentada e fiquei com vontade. Quero pedir!` : 'Oi! Vi os hambúrgueres em realidade aumentada e quero fazer um pedido.';
-    return `https://wa.me/${num.length <= 11 ? '55' + num : num}?text=${encodeURIComponent(text)}`;
-  };
   // ignora acento, pontuação e maiúsculas ao comparar com o slogan antigo ("Empilhado com intenção.")
   const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/gi, '').trim().toLowerCase();
   // hambúrguer recortado (sem fundo) do bloco final: arquivo da pasta /public, só para o Stack Burger
+  // UMA imagem só (arquivo da pasta /public) usada no card, na tela do produto e no bloco branco: trocou o arquivo, muda nos três
   const sideArt = r.slug === 'stack-burger' ? '/burger-cheddar.webp' : null;
   const heroTagline = r.tagline && norm(r.tagline) !== 'empilhado com intencao' ? r.tagline : 'Camadas de sabor';
 
@@ -210,7 +204,7 @@ export default function Menu({ slug: slugProp }: { slug?: string }) {
         {r.instagram && <a className="underline" target="_blank" rel="noreferrer" href={`https://instagram.com/${String(r.instagram).replace('@', '')}`}>Instagram</a>}
       </footer>
 
-      {sel && <ProductSheet key={sel.id} p={sel} orderUrl={orderUrl(sel.name)} onClose={() => openProduct(null)} track={e => supabase.rpc('track_event', { p_restaurant: r.id, p_product: sel.id, p_event: e })} />}
+      {sel && <ProductSheet key={sel.id} p={sel} art={sideArt} onClose={() => openProduct(null)} track={e => supabase.rpc('track_event', { p_restaurant: r.id, p_product: sel.id, p_event: e })} />}
     </main>
   );
 }
