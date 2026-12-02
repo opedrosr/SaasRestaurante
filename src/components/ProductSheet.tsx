@@ -71,12 +71,12 @@ export default function ProductSheet({ p, art, onClose, track }: { p: any; art?:
                 <b className="shrink-0 font-display text-3xl text-brand">{brl(p.price_cents)}</b>
               </div>
               <p className="mt-2 text-sm text-white/65">{p.description}</p>
-              {can3d && <p className="mt-3 text-xs text-white/55">{show3d ? 'Gire com o dedo para ver o hambúrguer por todos os lados.' : 'Toque em "Ver em 3D" para girar o hambúrguer e colocá-lo na sua mesa.'}</p>}
+              {can3d && <p className="mt-3 text-xs text-white/55">{show3d ? 'Gire com o dedo para ver o hambúrguer por todos os lados.' : 'Toque em "Ver em 3D · AR" para girar o hambúrguer e colocá-lo na sua mesa.'}</p>}
               <button type="button" className="btn-ghost mt-3" onClick={share}>{copied ? 'Link copiado!' : 'Compartilhar'}</button>
             </div>
 
             <div className="mt-3">
-              {can3d && !show3d && <button className="btn w-full !py-4" onClick={toggle3d}>Ver em 3D </button>}
+              {can3d && !show3d && <button className="btn w-full !py-4" onClick={toggle3d}>Ver em 3D · AR</button>}
               {!can3d && <button className="btn w-full !py-4" disabled>Modelo 3D em breve</button>}
               {/* só informação: não é botão nem link */}
               <p className="mt-3 text-center text-sm text-white/70">Deu vontade? Faça seu pedido.</p>
